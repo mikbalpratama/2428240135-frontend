@@ -2,6 +2,8 @@ const express = require("express");
 const router = express.Router();
 
 const serviceOrderController = require("../controllers/serviceOrderController");
+const verifyToken = require("../middlewares/verifyToken");
+const hanyaRole = require("../middlewares/hanyaRole");
 
 // GET: Menampilkan semua pesanan servis
 router.get("/", serviceOrderController.getAllServiceOrders);
@@ -9,13 +11,28 @@ router.get("/", serviceOrderController.getAllServiceOrders);
 // GET: Menampilkan pesanan berdasarkan ID
 router.get("/:id", serviceOrderController.getServiceOrderById);
 
-// POST: Menambahkan pesanan servis
-router.post("/", serviceOrderController.createServiceOrder);
+// POST: Menambahkan pesanan servis (khusus admin)
+router.post(
+  "/",
+  verifyToken,
+  hanyaRole("admin"),
+  serviceOrderController.createServiceOrder,
+);
 
-// PUT: Mengubah pesanan servis
-router.put("/:id", serviceOrderController.updateServiceOrder);
+// PUT: Mengubah pesanan servis (khusus admin)
+router.put(
+  "/:id",
+  verifyToken,
+  hanyaRole("admin"),
+  serviceOrderController.updateServiceOrder,
+);
 
-// DELETE: Menghapus pesanan servis
-router.delete("/:id", serviceOrderController.deleteServiceOrder);
+// DELETE: Menghapus pesanan servis (khusus admin)
+router.delete(
+  "/:id",
+  verifyToken,
+  hanyaRole("admin"),
+  serviceOrderController.deleteServiceOrder,
+);
 
 module.exports = router;

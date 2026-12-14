@@ -1,112 +1,129 @@
 // seed.js
-// Mengisi basis data dengan 4 jenis servis dan 25 pesanan servis.
-// Aman dijalankan berulang: data lama dihapus terlebih dahulu.
+// Mengisi database dengan jenis servis dan pesanan servis.
+// Aman dijalankan berulang: data lama dihapus sebelum data baru dimasukkan.
 
 require("dotenv").config({ quiet: true });
 
+const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
 const Service = require("./models/serviceModel");
 const ServiceOrder = require("./models/serviceOrderModel");
+const User = require("./models/userModel");
 
-const NAMA = [
-  "Hendra Wijaya",
-  "Sari Utami",
-  "Budi Santoso",
-  "Andi Saputra",
-  "Dina Maharani",
-  "Rizky Pratama",
-  "Agus Setiawan",
-  "Rina Oktavia",
-  "Doni Kurniawan",
-  "Maya Sari",
-  "Fajar Ramadhan",
-  "Putri Amelia",
-  "Rudi Hartono",
-  "Citra Lestari",
-  "Eko Prasetyo",
-  "Nanda Putra",
-  "Fitri Handayani",
-  "Joko Susanto",
-  "Lina Marlina",
-  "Tono Wijaya",
-  "Yuni Astuti",
-  "Wawan Setiawan",
-  "Indra Gunawan",
-  "Siska Permata",
-  "Dedi Kurniawan",
+const SERVICES = [
+  {
+    nama: "Ganti Oli",
+    deskripsi: "Penggantian oli mesin kendaraan",
+    hargaDasar: 150000,
+  },
+  {
+    nama: "Tune Up",
+    deskripsi: "Pemeriksaan dan penyetelan mesin kendaraan",
+    hargaDasar: 300000,
+  },
+  {
+    nama: "Ganti Kampas Rem",
+    deskripsi: "Penggantian kampas rem kendaraan",
+    hargaDasar: 200000,
+  },
+  {
+    nama: "Service Berkala",
+    deskripsi: "Pemeriksaan dan perawatan kendaraan berkala",
+    hargaDasar: 250000,
+  },
+  {
+    nama: "Pengecekan Aki",
+    deskripsi: "Pemeriksaan kondisi dan penggantian aki kendaraan",
+    hargaDasar: 100000,
+  },
 ];
 
-const KENDARAAN = [
-  { merk: "Toyota", tipe: "Avanza", tahun: 2022 },
-  { merk: "Honda", tipe: "Brio", tahun: 2021 },
-  { merk: "Suzuki", tipe: "Ertiga", tahun: 2020 },
-  { merk: "Mitsubishi", tipe: "Xpander", tahun: 2023 },
-  { merk: "Daihatsu", tipe: "Xenia", tahun: 2022 },
+const SERVICE_ORDERS = [
+  {
+    platNomor: "BG 1000 AZ",
+    namaPelanggan: "Hendra Wijaya",
+    detailKendaraan: { merk: "Toyota", tipe: "Avanza", tahun: 2022 },
+    biaya: 150000,
+    status: "antre",
+  },
+  {
+    platNomor: "BG 1001 BZ",
+    namaPelanggan: "Sari Utami",
+    detailKendaraan: { merk: "Honda", tipe: "Brio", tahun: 2021 },
+    biaya: 300000,
+    status: "dikerjakan",
+  },
+  {
+    platNomor: "BG 1002 CZ",
+    namaPelanggan: "Budi Santoso",
+    detailKendaraan: { merk: "Suzuki", tipe: "Ertiga", tahun: 2020 },
+    biaya: 200000,
+    status: "selesai",
+  },
+  {
+    platNomor: "BG 1003 DZ",
+    namaPelanggan: "Andi Saputra",
+    detailKendaraan: { merk: "Mitsubishi", tipe: "Xpander", tahun: 2023 },
+    biaya: 250000,
+    status: "antre",
+  },
+  {
+    platNomor: "BG 1004 EZ",
+    namaPelanggan: "Dina Maharani",
+    detailKendaraan: { merk: "Daihatsu", tipe: "Xenia", tahun: 2022 },
+    biaya: 100000,
+    status: "dikerjakan",
+  },
 ];
 
-const STATUS = ["antre", "dikerjakan", "selesai"];
+const USERS = [
+  { username: "demo_admin", password: "Admin12345", role: "admin" },
+  { username: "demo_user1", password: "User12345", role: "user" },
+  { username: "demo_user2", password: "User12345", role: "user" },
+  { username: "demo_user3", password: "User12345", role: "user" },
+];
 
 async function main() {
+  if (!process.env.DB_URI) {
+    throw new Error("DB_URI belum diisi pada file .env");
+  }
+
   await mongoose.connect(process.env.DB_URI);
 
-  // Menghapus data lama
   await ServiceOrder.deleteMany({});
   await Service.deleteMany({});
 
-  // Data jenis servis
-  const services = await Service.insertMany([
-    {
-      nama: "Ganti Oli",
-      deskripsi: "Penggantian oli mesin kendaraan",
-      hargaDasar: 150000,
-    },
-    {
-      nama: "Tune Up",
-      deskripsi: "Pemeriksaan dan penyetelan mesin kendaraan",
-      hargaDasar: 300000,
-    },
-    {
-      nama: "Ganti Kampas Rem",
-      deskripsi: "Penggantian kampas rem kendaraan",
-      hargaDasar: 200000,
-    },
-    {
-      nama: "Service Berkala",
-      deskripsi: "Pemeriksaan dan perawatan kendaraan berkala",
-      hargaDasar: 250000,
-    },
-  ]);
-
-  // Membuat 25 data pesanan servis
-  const serviceOrders = NAMA.map((nama, i) => ({
-    platNomor: `BG ${1000 + i} ${String.fromCharCode(65 + (i % 26))}Z`,
-    namaPelanggan: nama,
-
-    // EMBEDDING: detail kendaraan tersimpan langsung
-    detailKendaraan: KENDARAAN[i % KENDARAAN.length],
-
-    // REFERENCING: mengambil ID jenis servis
-    jenisServis: services[i % services.length]._id,
-
-    biaya: services[i % services.length].hargaDasar,
-    status: STATUS[i % STATUS.length],
+  const services = await Service.insertMany(SERVICES);
+  const serviceOrders = SERVICE_ORDERS.map((order, index) => ({
+    ...order,
+    jenisServis: services[index]._id,
   }));
-
   await ServiceOrder.insertMany(serviceOrders);
 
+  await Promise.all(
+    USERS.map(async (user) => {
+      const password = await bcrypt.hash(user.password, 10);
+      await User.updateOne(
+        { username: user.username },
+        {
+          $setOnInsert: { username: user.username, password, role: user.role },
+        },
+        { upsert: true },
+      );
+    }),
+  );
+
   console.log(
-    `Seed selesai: ${services.length} jenis servis, ${serviceOrders.length} pesanan servis`,
+    `Seed selesai: ${services.length} jenis servis, ${serviceOrders.length} pesanan servis, ${USERS.length} akun contoh`,
   );
 
   await mongoose.disconnect();
 }
 
-main().catch(async (err) => {
-  console.error(err.message);
-
+main().catch(async (error) => {
+  console.error("Seed gagal:", error.message);
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
   }
-
   process.exit(1);
 });

@@ -1,3 +1,9 @@
+function errorHttp(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
 function notFoundHandler(req, res) {
   res.status(404).json({
     status: "error",
@@ -17,9 +23,11 @@ function errorHandler(err, req, res, next) {
     });
   }
 
-  res.status(500).json({
+  const status =
+    err.status && err.status >= 400 && err.status < 600 ? err.status : 500;
+  res.status(status).json({
     status: "error",
-    message: "Terjadi kesalahan pada server",
+    message: status === 500 ? "Terjadi kesalahan pada server" : err.message,
     data: null,
   });
 }
@@ -27,4 +35,5 @@ function errorHandler(err, req, res, next) {
 module.exports = {
   notFoundHandler,
   errorHandler,
+  errorHttp,
 };

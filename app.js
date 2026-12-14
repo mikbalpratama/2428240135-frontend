@@ -11,6 +11,18 @@ const { notFoundHandler, errorHandler } = require("./middlewares/errorHandler");
 // Import routes
 const serviceRoutes = require("./routes/serviceRoutes");
 const serviceOrderRoutes = require("./routes/serviceOrderRoutes");
+const authRoutes = require("./routes/authRoutes"); // bersama require lainnya
+
+// Cek JWT_SECRET
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET belum diisi di .env");
+  process.exit(1);
+}
+
+if (!process.env.DB_URI) {
+  console.error("DB_URI belum diisi di .env");
+  process.exit(1);
+}
 
 const app = express();
 
@@ -54,8 +66,10 @@ app.use("/services", serviceRoutes);
 
 // Route pesanan servis
 app.use("/service-orders", serviceOrderRoutes);
+app.use("/auth", authRoutes);
 
 // Error handler
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 
