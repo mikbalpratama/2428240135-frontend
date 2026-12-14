@@ -234,6 +234,11 @@
   background: var(--danger-bg);
   color: var(--danger);
   padding: 12px 14px;
+
+  ul {
+    margin: 6px 0 0;
+    padding-left: 20px;
+  }
 }
 
 .stats-grid {
@@ -382,6 +387,10 @@
   color: var(--text);
   padding: 10px 12px;
   font: inherit;
+
+  &[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
 }
 
 .primary-button,
