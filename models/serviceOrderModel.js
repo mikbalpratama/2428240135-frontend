@@ -40,6 +40,20 @@ const serviceOrderSchema = new mongoose.Schema(
       trim: true,
     },
 
+    nomorTelepon: {
+      type: String,
+      trim: true,
+    },
+
+    tanggalBooking: {
+      type: Date,
+    },
+
+    pemesan: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+
     // EMBEDDING
     detailKendaraan: {
       type: kendaraanSchema,
@@ -61,7 +75,7 @@ const serviceOrderSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["antre", "dikerjakan", "selesai"],
+      enum: ["menunggu-konfirmasi", "ditolak", "antre", "dikerjakan", "selesai"],
       default: "antre",
     },
   },

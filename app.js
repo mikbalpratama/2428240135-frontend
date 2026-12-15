@@ -53,6 +53,7 @@ app.get("/", (req, res) => {
       "PUT /services/:id",
       "DELETE /services/:id",
       "GET /service-orders",
+      "GET /service-orders/queue-summary",
       "GET /service-orders/:id",
       "POST /service-orders",
       "PUT /service-orders/:id",

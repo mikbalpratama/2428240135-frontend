@@ -1,11 +1,30 @@
 const ServiceOrder = require("../models/serviceOrderModel");
+const Service = require("../models/serviceModel");
+
+// GET: Ringkasan antrean tanpa data pelanggan
+exports.getQueueSummary = async (req, res) => {
+  try {
+    const [antre, dikerjakan] = await Promise.all([
+      ServiceOrder.countDocuments({ status: "antre" }),
+      ServiceOrder.countDocuments({ status: "dikerjakan" }),
+    ]);
+
+    res.status(200).json({
+      data: { antre, dikerjakan },
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
 
 // GET: Menampilkan pesanan servis
 // Dilengkapi filtering, pagination, sorting, projection, dan populate
 exports.getAllServiceOrders = async (req, res) => {
   try {
     // FILTERING
-    const filter = {};
+    const filter = req.user.role === "admin" ? {} : { pemesan: req.user.id };
 
     if (req.query.status) {
       filter.status = req.query.status;
@@ -56,6 +75,8 @@ exports.getAllServiceOrders = async (req, res) => {
       "jenisServis",
       "biaya",
       "status",
+      "nomorTelepon",
+      "tanggalBooking",
       "createdAt",
       "updatedAt",
     ];
@@ -107,7 +128,11 @@ exports.getServiceOrderById = async (req, res) => {
       "jenisServis",
     );
 
-    if (!order) {
+    if (
+      !order ||
+      (req.user.role !== "admin" &&
+        order.pemesan?.toString() !== req.user.id)
+    ) {
       return res.status(404).json({
         message: "Pesanan servis tidak ditemukan",
       });
@@ -118,6 +143,103 @@ exports.getServiceOrderById = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
+// POST: Mengajukan booking servis oleh user
+exports.createServiceBooking = async (req, res) => {
+  try {
+    const {
+      platNomor,
+      namaPelanggan,
+      nomorTelepon,
+      jenisServis,
+      tanggalBooking,
+      detailKendaraan,
+    } = req.body;
+
+    if (
+      typeof platNomor !== "string" ||
+      typeof namaPelanggan !== "string" ||
+      typeof nomorTelepon !== "string" ||
+      typeof jenisServis !== "string" ||
+      !detailKendaraan ||
+      typeof detailKendaraan !== "object" ||
+      typeof detailKendaraan.merk !== "string" ||
+      typeof detailKendaraan.tipe !== "string"
+    ) {
+      return res.status(400).json({
+        message: "Data booking belum lengkap",
+      });
+    }
+
+    if (
+      !platNomor.trim() ||
+      !namaPelanggan.trim() ||
+      nomorTelepon.trim().length < 8 ||
+      nomorTelepon.trim().length > 20 ||
+      !detailKendaraan.merk.trim() ||
+      !detailKendaraan.tipe.trim() ||
+      !Number.isInteger(Number(detailKendaraan.tahun)) ||
+      Number(detailKendaraan.tahun) < 1886 ||
+      Number(detailKendaraan.tahun) > new Date().getFullYear() + 1
+    ) {
+      return res.status(400).json({
+        message: "Periksa kembali nama, nomor telepon, dan data kendaraan",
+      });
+    }
+
+    const service = await Service.findById(jenisServis);
+    if (!service) {
+      return res.status(400).json({
+        message: "Jenis servis tidak ditemukan",
+      });
+    }
+
+    const [year, month, day] =
+      typeof tanggalBooking === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(tanggalBooking)
+        ? tanggalBooking.split("-").map(Number)
+        : [];
+    const tanggal = new Date(year, month - 1, day);
+    const isValidDate =
+      Number.isInteger(year) &&
+      tanggal.getFullYear() === year &&
+      tanggal.getMonth() === month - 1 &&
+      tanggal.getDate() === day;
+    const hariIni = new Date();
+    hariIni.setHours(0, 0, 0, 0);
+    tanggal.setHours(0, 0, 0, 0);
+    if (
+      !isValidDate ||
+      tanggal < hariIni
+    ) {
+      return res.status(400).json({
+        message: "Tanggal booking tidak valid atau sudah lewat",
+      });
+    }
+
+    const order = await ServiceOrder.create({
+      platNomor,
+      namaPelanggan,
+      nomorTelepon,
+      jenisServis,
+      tanggalBooking: tanggal,
+      detailKendaraan,
+      biaya: service.hargaDasar,
+      status: "menunggu-konfirmasi",
+      pemesan: req.user.id,
+    });
+
+    const result = await order.populate("jenisServis");
+    res.status(201).json({
+      message: "Pengajuan booking berhasil dikirim",
+      data: result,
+    });
+  } catch (error) {
+    res.status(400).json({
       message: error.message,
     });
   }
