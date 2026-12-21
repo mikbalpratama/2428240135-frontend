@@ -15,18 +15,17 @@ const authRoutes = require("./routes/authRoutes"); // bersama require lainnya
 
 // Cek JWT_SECRET
 if (!process.env.JWT_SECRET) {
-  console.error("JWT_SECRET belum diisi di .env");
-  process.exit(1);
+  throw new Error("JWT_SECRET belum diatur");
 }
 
 if (!process.env.DB_URI) {
-  console.error("DB_URI belum diisi di .env");
-  process.exit(1);
+  throw new Error("DB_URI belum diatur");
 }
 
 const app = express();
 
 const PORT = process.env.PORT || 3000;
+let dbConnection;
 
 // Middleware global
 app.use(logger);
@@ -39,6 +38,28 @@ app.use(
 );
 
 app.use(express.json());
+
+async function connectToDatabase() {
+  if (mongoose.connection.readyState === 1) return;
+
+  if (!dbConnection) {
+    dbConnection = mongoose.connect(process.env.DB_URI).catch((error) => {
+      dbConnection = null;
+      throw error;
+    });
+  }
+
+  await dbConnection;
+}
+
+app.use(async (req, res, next) => {
+  try {
+    await connectToDatabase();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Route utama
 app.get("/", (req, res) => {
@@ -77,17 +98,10 @@ app.use("/api/auth", authRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-// Koneksi MongoDB
-mongoose
-  .connect(process.env.DB_URI)
-  .then(() => {
-    console.log("Terhubung ke MongoDB");
+module.exports = app;
 
-    app.listen(PORT, () => {
-      console.log(`Server berjalan di http://localhost:${PORT}`);
-    });
-  })
-  .catch((err) => {
-    console.error("Gagal terhubung:", err.message);
-    process.exit(1);
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server berjalan di http://localhost:${PORT}`);
   });
+}
