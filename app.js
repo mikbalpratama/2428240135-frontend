@@ -64,10 +64,13 @@ app.get("/", (req, res) => {
 
 // Route jenis servis
 app.use("/services", serviceRoutes);
+app.use("/api/services", serviceRoutes);
 
 // Route pesanan servis
 app.use("/service-orders", serviceOrderRoutes);
+app.use("/api/service-orders", serviceOrderRoutes);
 app.use("/auth", authRoutes);
+app.use("/api/auth", authRoutes);
 
 // Error handler
 
